@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Markdown Notebook</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h1 class="app-title">📝 Markdown Notebook</h1>
+                <div class="sidebar-actions">
+                    <button id="themeToggle" class="icon-btn" title="Toggle dark mode">
+                        <span class="icon">🌙</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- File Management -->
+            <div class="file-management">
+                <div class="section-header">
+                    <h2>Notes</h2>
+                    <button id="newFileBtn" class="icon-btn" title="New note">
+                        <span class="icon">➕</span>
+                    </button>
+                </div>
+
+                <div id="fileList" class="file-list">
+                    <!-- Files will be dynamically added here -->
+                </div>
+
+                <div class="sidebar-footer">
+                    <small>Click to open • Right-click to delete</small>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Toolbar -->
+            <div class="toolbar">
+                <div class="toolbar-left">
+                    <input
+                        type="text"
+                        id="fileNameInput"
+                        class="file-name-input"
+                        placeholder="Untitled Note"
+                        maxlength="50"
+                    >
+                    <span class="auto-save-indicator" id="autoSaveIndicator">✓ Saved</span>
+                </div>
+
+                <div class="toolbar-right">
+                    <button id="exportHtmlBtn" class="btn btn-secondary" title="Export as HTML">
+                        <span class="icon">⬇️</span> HTML
+                    </button>
+                    <button id="exportPdfBtn" class="btn btn-secondary" title="Export as PDF">
+                        <span class="icon">📄</span> PDF
+                    </button>
+                    <button id="copyBtn" class="btn btn-secondary" title="Copy to clipboard">
+                        <span class="icon">📋</span> Copy
+                    </button>
+                </div>
+            </div>
+
+            <!-- Editor and Preview -->
+            <div class="editor-container">
+                <!-- Editor Section -->
+                <div class="editor-section">
+                    <div class="section-label">Markdown</div>
+                    <textarea
+                        id="editor"
+                        class="editor"
+                        placeholder="Write your markdown here...&#10;&#10;# Heading&#10;**Bold** *Italic* `Code`&#10;[Link](https://example.com)&#10;&#10;```javascript&#10;// Code block&#10;console.log('Hello');&#10;```"
+                    ></textarea>
+                </div>
+
+                <!-- Preview Section -->
+                <div class="preview-section">
+                    <div class="section-label">Preview</div>
+                    <div id="preview" class="preview"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal for new file -->
+    <div id="newFileModal" class="modal">
+        <div class="modal-content">
+            <h2>Create New Note</h2>
+            <input
+                type="text"
+                id="newFileName"
+                class="modal-input"
+                placeholder="Enter note name"
+                maxlength="50"
+            >
+            <div class="modal-buttons">
+                <button id="cancelBtn" class="btn btn-secondary">Cancel</button>
+                <button id="createBtn" class="btn btn-primary">Create</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal for delete confirmation -->
+    <div id="deleteModal" class="modal">
+        <div class="modal-content">
+            <h2>Delete Note?</h2>
+            <p id="deleteMessage"></p>
+            <div class="modal-buttons">
+                <button id="deleteCancelBtn" class="btn btn-secondary">Cancel</button>
+                <button id="deleteConfirmBtn" class="btn btn-danger">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
