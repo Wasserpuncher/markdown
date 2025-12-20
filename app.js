@@ -1,5 +1,337 @@
 // ==========================================
-// Markdown Notebook Application
+// Markdown Notebook - Ultimate Edition
+// Version: 2.0.0
+// Features: Search, Tags, Command Palette, Syntax Highlighting, Security
+// ==========================================
+
+// ==========================================
+// Search Manager
+// ==========================================
+
+class SearchManager {
+    constructor(notebookApp) {
+        this.app = notebookApp;
+        this.searchIndex = [];
+        this.lastSearchQuery = '';
+    }
+
+    buildIndex() {
+        this.searchIndex = this.app.files.map(file => ({
+            id: file.id,
+            name: file.name,
+            content: file.content,
+            tags: file.tags || [],
+            category: file.category || 'default',
+            searchText: `${file.name} ${file.content} ${(file.tags || []).join(' ')}`.toLowerCase()
+        }));
+    }
+
+    search(query) {
+        if (!query.trim()) {
+            return this.app.files;
+        }
+
+        const lowerQuery = query.toLowerCase();
+        this.lastSearchQuery = query;
+
+        return this.searchIndex
+            .filter(item => item.searchText.includes(lowerQuery))
+            .map(item => this.app.files.find(f => f.id === item.id))
+            .filter(Boolean);
+    }
+
+    filterByTags(tags) {
+        if (!tags || tags.length === 0) {
+            return this.app.files;
+        }
+
+        return this.searchIndex
+            .filter(item => tags.some(tag => item.tags.includes(tag)))
+            .map(item => this.app.files.find(f => f.id === item.id))
+            .filter(Boolean);
+    }
+
+    filterByCategory(category) {
+        return this.searchIndex
+            .filter(item => item.category === category)
+            .map(item => this.app.files.find(f => f.id === item.id))
+            .filter(Boolean);
+    }
+
+    getAllTags() {
+        const allTags = new Set();
+        this.searchIndex.forEach(item => {
+            (item.tags || []).forEach(tag => allTags.add(tag));
+        });
+        return Array.from(allTags).sort();
+    }
+}
+
+// ==========================================
+// Tag Manager
+// ==========================================
+
+class TagManager {
+    constructor(notebookApp) {
+        this.app = notebookApp;
+    }
+
+    addTag(fileId, tag) {
+        const file = this.app.files.find(f => f.id === fileId);
+        if (!file) return;
+
+        const sanitizedTag = tag.trim().toLowerCase().slice(0, 30);
+        if (sanitizedTag && !file.tags.includes(sanitizedTag)) {
+            file.tags.push(sanitizedTag);
+            this.app.saveFiles();
+            return true;
+        }
+        return false;
+    }
+
+    removeTag(fileId, tag) {
+        const file = this.app.files.find(f => f.id === fileId);
+        if (!file) return;
+
+        const index = file.tags.indexOf(tag);
+        if (index !== -1) {
+            file.tags.splice(index, 1);
+            this.app.saveFiles();
+            return true;
+        }
+        return false;
+    }
+
+    getTags(fileId) {
+        const file = this.app.files.find(f => f.id === fileId);
+        return file ? file.tags || [] : [];
+    }
+
+    getAllTags() {
+        const allTags = new Set();
+        this.app.files.forEach(file => {
+            (file.tags || []).forEach(tag => allTags.add(tag));
+        });
+        return Array.from(allTags).sort();
+    }
+}
+
+// ==========================================
+// Command Palette
+// ==========================================
+
+class CommandPalette {
+    constructor(notebookApp) {
+        this.app = notebookApp;
+        this.isOpen = false;
+        this.selectedIndex = 0;
+        this.commands = [
+            {
+                name: 'New Note',
+                description: 'Create a new markdown note',
+                shortcut: 'Ctrl+N',
+                action: () => this.app.showNewFileModal()
+            },
+            {
+                name: 'Search Notes',
+                description: 'Search through all your notes',
+                shortcut: 'Ctrl+F',
+                action: () => this.focusSearch()
+            },
+            {
+                name: 'Export as HTML',
+                description: 'Download note as HTML file',
+                shortcut: '',
+                action: () => this.app.exportAsHtml()
+            },
+            {
+                name: 'Export as PDF',
+                description: 'Download note as PDF file',
+                shortcut: '',
+                action: () => this.app.exportAsPdf()
+            },
+            {
+                name: 'Export as Markdown',
+                description: 'Download note as Markdown file',
+                shortcut: '',
+                action: () => this.app.exportAsMarkdown()
+            },
+            {
+                name: 'Copy to Clipboard',
+                description: 'Copy note content to clipboard',
+                shortcut: '',
+                action: () => this.app.copyToClipboard()
+            },
+            {
+                name: 'Toggle Dark Mode',
+                description: 'Switch between light and dark theme',
+                shortcut: '',
+                action: () => this.app.toggleTheme()
+            },
+            {
+                name: 'Clear All Notes',
+                description: 'Delete all notes (cannot be undone)',
+                shortcut: '',
+                action: () => this.clearAllNotes()
+            }
+        ];
+
+        this.setupKeyboardShortcut();
+    }
+
+    setupKeyboardShortcut() {
+        document.addEventListener('keydown', (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+                e.preventDefault();
+                this.show();
+            }
+        });
+    }
+
+    show() {
+        if (this.isOpen) {
+            this.hide();
+            return;
+        }
+
+        this.isOpen = true;
+        this.selectedIndex = 0;
+
+        const modal = document.createElement('div');
+        modal.id = 'command-palette-modal';
+        modal.className = 'command-palette-modal active';
+
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.placeholder = 'Type command...';
+        input.className = 'command-palette-input';
+        input.autofocus = true;
+
+        const list = document.createElement('div');
+        list.className = 'command-palette-list';
+
+        modal.appendChild(input);
+        modal.appendChild(list);
+        document.body.appendChild(modal);
+
+        this.updateList(list, input.value);
+
+        input.addEventListener('input', () => {
+            this.selectedIndex = 0;
+            this.updateList(list, input.value);
+        });
+
+        input.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                this.selectedIndex = Math.min(this.selectedIndex + 1, this.getVisibleCommands(input.value).length - 1);
+                this.updateList(list, input.value);
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                this.selectedIndex = Math.max(this.selectedIndex - 1, 0);
+                this.updateList(list, input.value);
+            } else if (e.key === 'Enter') {
+                e.preventDefault();
+                const visible = this.getVisibleCommands(input.value);
+                if (visible[this.selectedIndex]) {
+                    visible[this.selectedIndex].action();
+                    this.hide();
+                }
+            } else if (e.key === 'Escape') {
+                e.preventDefault();
+                this.hide();
+            }
+        });
+
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) {
+                this.hide();
+            }
+        });
+    }
+
+    getVisibleCommands(query) {
+        if (!query) {
+            return this.commands;
+        }
+
+        const lower = query.toLowerCase();
+        return this.commands.filter(cmd =>
+            cmd.name.toLowerCase().includes(lower) ||
+            cmd.description.toLowerCase().includes(lower)
+        );
+    }
+
+    updateList(list, query) {
+        list.innerHTML = '';
+        const visible = this.getVisibleCommands(query);
+
+        if (visible.length === 0) {
+            const empty = document.createElement('div');
+            empty.className = 'command-palette-empty';
+            empty.textContent = 'No commands found';
+            list.appendChild(empty);
+            return;
+        }
+
+        visible.forEach((cmd, idx) => {
+            const item = document.createElement('div');
+            item.className = `command-palette-item ${idx === this.selectedIndex ? 'selected' : ''}`;
+
+            const name = document.createElement('div');
+            name.className = 'command-name';
+            name.textContent = cmd.name;
+
+            const desc = document.createElement('div');
+            desc.className = 'command-description';
+            desc.textContent = cmd.description;
+
+            item.appendChild(name);
+            item.appendChild(desc);
+
+            item.addEventListener('click', () => {
+                cmd.action();
+                this.hide();
+            });
+
+            item.addEventListener('mouseenter', () => {
+                this.selectedIndex = idx;
+                this.updateList(list, query);
+            });
+
+            list.appendChild(item);
+        });
+    }
+
+    hide() {
+        this.isOpen = false;
+        const modal = document.getElementById('command-palette-modal');
+        if (modal) {
+            modal.classList.remove('active');
+            setTimeout(() => modal.remove(), 300);
+        }
+    }
+
+    focusSearch() {
+        const searchInput = document.getElementById('searchInput');
+        if (searchInput) {
+            searchInput.focus();
+            this.hide();
+        }
+    }
+
+    clearAllNotes() {
+        if (confirm('Are you SURE you want to delete ALL notes? This cannot be undone!')) {
+            this.app.files = [];
+            this.app.saveFiles();
+            this.app.createFile('Welcome');
+            this.hide();
+        }
+    }
+}
+
+// ==========================================
+// Markdown Notebook Main Class
 // ==========================================
 
 class MarkdownNotebook {
@@ -33,6 +365,11 @@ class MarkdownNotebook {
         this.pendingDelete = null;
         this.isDarkMode = localStorage.getItem('darkMode') === 'true';
 
+        // New Managers
+        this.searchManager = new SearchManager(this);
+        this.tagManager = new TagManager(this);
+        this.commandPalette = new CommandPalette(this);
+
         // Initialize
         this.init();
     }
@@ -42,6 +379,7 @@ class MarkdownNotebook {
         this.setupEventListeners();
         this.applyTheme();
         this.configureMarkdown();
+        this.registerServiceWorker();
 
         if (this.files.length === 0) {
             this.createFile('Welcome');
@@ -49,11 +387,12 @@ class MarkdownNotebook {
             this.loadFile(this.files[0].id);
         }
 
+        this.searchManager.buildIndex();
         this.renderFileList();
     }
 
     // ==========================================
-    // Setup
+    // Setup & Initialization
     // ==========================================
 
     setupEventListeners() {
@@ -98,6 +437,12 @@ class MarkdownNotebook {
                 this.showNewFileModal();
             }
         });
+
+        // Search Input
+        const searchInput = document.getElementById('searchInput');
+        if (searchInput) {
+            searchInput.addEventListener('input', (e) => this.handleSearch(e.target.value));
+        }
     }
 
     configureMarkdown() {
@@ -105,7 +450,24 @@ class MarkdownNotebook {
         marked.setOptions({
             breaks: true,
             gfm: true,
+            pedantic: false,
+            mangle: false,
+            smartypants: false,
+            headerIds: true,
+            sanitize: false // We use DOMPurify instead
         });
+    }
+
+    registerServiceWorker() {
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('/service-worker.js')
+                .then(registration => {
+                    console.log('Service Worker registered successfully:', registration);
+                })
+                .catch(error => {
+                    console.log('Service Worker registration failed:', error);
+                });
+        }
     }
 
     // ==========================================
@@ -118,6 +480,8 @@ class MarkdownNotebook {
             id,
             name,
             content: '',
+            tags: [],
+            category: 'default',
             createdAt: new Date(),
             updatedAt: new Date(),
         };
@@ -144,7 +508,7 @@ class MarkdownNotebook {
         const file = this.files.find((f) => f.id === this.currentFileId);
         if (!file) return;
 
-        file.content = this.editor.value;
+        file.content = this.validateContent(this.editor.value);
         file.updatedAt = new Date();
         this.saveFiles();
         this.showSaveIndicator();
@@ -171,10 +535,13 @@ class MarkdownNotebook {
         const file = this.files.find((f) => f.id === fileId);
         if (!file) return;
 
-        file.name = newName;
-        file.updatedAt = new Date();
-        this.saveFiles();
-        this.renderFileList();
+        const sanitized = this.validateFileName(newName);
+        if (sanitized) {
+            file.name = sanitized;
+            file.updatedAt = new Date();
+            this.saveFiles();
+            this.renderFileList();
+        }
     }
 
     // ==========================================
@@ -187,6 +554,8 @@ class MarkdownNotebook {
             if (data) {
                 this.files = JSON.parse(data).map((f) => ({
                     ...f,
+                    tags: f.tags || [],
+                    category: f.category || 'default',
                     createdAt: new Date(f.createdAt),
                     updatedAt: new Date(f.updatedAt),
                 }));
@@ -202,7 +571,7 @@ class MarkdownNotebook {
             localStorage.setItem('notebookFiles', JSON.stringify(this.files));
         } catch (error) {
             console.error('Error saving files:', error);
-            alert('Could not save files. Storage may be full.');
+            this.showError('Could not save files. Storage may be full.');
         }
     }
 
@@ -212,22 +581,37 @@ class MarkdownNotebook {
 
     updatePreview() {
         try {
-            const html = marked.parse(this.editor.value);
-            this.preview.innerHTML = html;
+            const markdown = this.editor.value;
+            const html = marked.parse(markdown);
+            const sanitized = DOMPurify.sanitize(html, { ALLOWED_TAGS:
+                ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'br', 'em', 'strong', 'code', 'pre',
+                 'ul', 'ol', 'li', 'a', 'blockquote', 'hr', 'img', 'table', 'thead', 'tbody',
+                 'tr', 'th', 'td', 'span', 'div', 'section', 'article']
+            });
+            this.preview.innerHTML = sanitized;
             this.highlightCodeBlocks();
         } catch (error) {
-            this.preview.innerHTML = '<p style="color: var(--danger-color);">Error parsing Markdown</p>';
+            console.error('Error parsing markdown:', error);
+            this.preview.innerHTML = '<p style="color: var(--danger-color);">Error parsing Markdown: ' +
+                                     this.escapeHtml(error.message) + '</p>';
         }
     }
 
     highlightCodeBlocks() {
-        // Add syntax highlighting if needed
-        const codeBlocks = this.preview.querySelectorAll('pre code');
-        codeBlocks.forEach((block) => {
-            // You can add syntax highlighting here if desired
-            block.style.whiteSpace = 'pre-wrap';
-            block.style.wordWrap = 'break-word';
-        });
+        try {
+            const codeBlocks = this.preview.querySelectorAll('pre code');
+            codeBlocks.forEach((block) => {
+                if (window.hljs) {
+                    try {
+                        hljs.highlightElement(block);
+                    } catch (e) {
+                        // Silently fail if highlighting fails
+                    }
+                }
+            });
+        } catch (error) {
+            console.error('Error highlighting code:', error);
+        }
     }
 
     renderFileList() {
@@ -241,10 +625,20 @@ class MarkdownNotebook {
         this.files.forEach((file) => {
             const item = document.createElement('div');
             item.className = `file-item ${file.id === this.currentFileId ? 'active' : ''}`;
-            item.innerHTML = `
+
+            const itemContent = document.createElement('div');
+            itemContent.innerHTML = `
                 <div class="file-item-name">${this.escapeHtml(file.name)}</div>
                 <div class="file-item-date">${this.formatDate(file.updatedAt)}</div>
+                ${file.tags && file.tags.length > 0 ? `
+                    <div class="file-item-tags">
+                        ${file.tags.slice(0, 2).map(tag => `<span class="tag">${this.escapeHtml(tag)}</span>`).join('')}
+                        ${file.tags.length > 2 ? `<span class="tag-more">+${file.tags.length - 2}</span>` : ''}
+                    </div>
+                ` : ''}
             `;
+
+            item.appendChild(itemContent);
 
             item.addEventListener('click', () => this.loadFile(file.id));
             item.addEventListener('contextmenu', (e) => {
@@ -266,6 +660,51 @@ class MarkdownNotebook {
         }, 500);
     }
 
+    showError(message) {
+        const errorDiv = document.createElement('div');
+        errorDiv.className = 'error-toast';
+        errorDiv.textContent = message;
+        document.body.appendChild(errorDiv);
+
+        setTimeout(() => {
+            errorDiv.classList.add('show');
+        }, 10);
+
+        setTimeout(() => {
+            errorDiv.classList.remove('show');
+            setTimeout(() => errorDiv.remove(), 300);
+        }, 3000);
+    }
+
+    // ==========================================
+    // Search & Filter
+    // ==========================================
+
+    handleSearch(query) {
+        const results = this.searchManager.search(query);
+        this.fileList.innerHTML = '';
+
+        if (results.length === 0) {
+            const empty = document.createElement('div');
+            empty.className = 'empty-state';
+            empty.innerHTML = '<div class="empty-state-icon">🔍</div><div class="empty-state-text">No notes found</div>';
+            this.fileList.appendChild(empty);
+            return;
+        }
+
+        results.forEach((file) => {
+            const item = document.createElement('div');
+            item.className = `file-item ${file.id === this.currentFileId ? 'active' : ''}`;
+            item.innerHTML = `
+                <div class="file-item-name">${this.escapeHtml(file.name)}</div>
+                <div class="file-item-date">${this.formatDate(file.updatedAt)}</div>
+            `;
+
+            item.addEventListener('click', () => this.loadFile(file.id));
+            this.fileList.appendChild(item);
+        });
+    }
+
     // ==========================================
     // Modals
     // ==========================================
@@ -283,6 +722,7 @@ class MarkdownNotebook {
     confirmNewFile() {
         let name = this.newFileName.value.trim();
         if (!name) name = 'Untitled';
+        name = this.validateFileName(name);
 
         this.createFile(name);
         this.closeNewFileModal();
@@ -356,7 +796,7 @@ class MarkdownNotebook {
 </head>
 <body>
     <h1>${this.escapeHtml(file.name)}</h1>
-    ${marked.parse(file.content)}
+    ${marked.parse(DOMPurify.sanitize(file.content))}
     <hr>
     <small>Exported from Markdown Notebook • ${new Date().toLocaleString()}</small>
 </body>
@@ -371,9 +811,10 @@ class MarkdownNotebook {
 
         const element = document.createElement('div');
         element.style.padding = '40px';
+        element.style.backgroundColor = 'white';
         element.innerHTML = `
             <h1>${this.escapeHtml(file.name)}</h1>
-            ${marked.parse(file.content)}
+            ${marked.parse(DOMPurify.sanitize(file.content))}
             <hr>
             <p style="font-size: 12px; color: #666;">
                 Exported from Markdown Notebook • ${new Date().toLocaleString()}
@@ -391,16 +832,28 @@ class MarkdownNotebook {
         html2pdf().set(opt).from(element).save();
     }
 
+    exportAsMarkdown() {
+        const file = this.files.find((f) => f.id === this.currentFileId);
+        if (!file) return;
+
+        this.downloadFile(file.content, `${file.name}.md`, 'text/markdown');
+    }
+
     downloadFile(content, fileName, mimeType) {
-        const blob = new Blob([content], { type: mimeType });
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = fileName;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        window.URL.revokeObjectURL(url);
+        try {
+            const blob = new Blob([content], { type: mimeType });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = fileName;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            window.URL.revokeObjectURL(url);
+        } catch (error) {
+            console.error('Error exporting file:', error);
+            this.showError('Could not export file');
+        }
     }
 
     // ==========================================
@@ -429,6 +882,7 @@ class MarkdownNotebook {
 
     onEditorChange() {
         this.updatePreview();
+        this.searchManager.buildIndex();
         this.clearAutoSaveTimer();
         this.autoSaveTimer = setTimeout(() => {
             this.saveCurrentFile();
@@ -459,20 +913,51 @@ class MarkdownNotebook {
             setTimeout(() => {
                 this.copyBtn.innerHTML = originalText;
             }, 2000);
+        }).catch(() => {
+            this.showError('Failed to copy to clipboard');
         });
     }
 
     // ==========================================
-    // Utilities
+    // Security & Validation
     // ==========================================
 
     escapeHtml(text) {
+        if (typeof text !== 'string') {
+            text = String(text);
+        }
         const div = document.createElement('div');
         div.textContent = text;
         return div.innerHTML;
     }
 
+    validateFileName(name) {
+        if (typeof name !== 'string') {
+            return 'Untitled';
+        }
+
+        const sanitized = name.trim().slice(0, 100);
+        return sanitized.replace(/[<>:"/\\|?*]/g, '').trim() || 'Untitled';
+    }
+
+    validateContent(content) {
+        if (typeof content !== 'string') {
+            return '';
+        }
+
+        if (content.length > 5000000) { // 5MB limit
+            this.showError('Note content too large (max 5MB)');
+            return content.slice(0, 5000000);
+        }
+
+        return content;
+    }
+
     formatDate(date) {
+        if (!(date instanceof Date)) {
+            date = new Date(date);
+        }
+
         const now = new Date();
         const diff = now - date;
         const seconds = Math.floor(diff / 1000);
@@ -498,4 +983,6 @@ class MarkdownNotebook {
 
 document.addEventListener('DOMContentLoaded', () => {
     new MarkdownNotebook();
+    console.log('✅ Markdown Notebook v2.0 loaded successfully');
+    console.log('💡 Press Ctrl+K to open command palette');
 });

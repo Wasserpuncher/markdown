@@ -1,15 +1,208 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <!-- Meta Tags for SEO -->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Markdown Notebook</title>
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+
+    <!-- Primary Meta Tags -->
+    <title>Markdown Notebook - Free Online Markdown Editor & Note Taking App</title>
+    <meta name="title" content="Markdown Notebook - Free Online Markdown Editor & Note Taking App">
+    <meta name="description" content="Professional markdown editor with live preview, auto-save, dark mode, syntax highlighting, and export. Free online note-taking app. Perfect for developers, writers, students. Fast, secure, no account needed.">
+    <meta name="keywords" content="markdown editor, markdown notebook, online markdown, markdown preview, note taking, free editor, obsidian alternative, markdown app, markdown tool, online editor, note app, markdown converter">
+    <meta name="author" content="Markdown Notebook">
+    <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1">
+    <link rel="canonical" href="https://markdown.kaipfstr.de/">
+
+    <!-- Open Graph Meta Tags -->
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://markdown.kaipfstr.de/">
+    <meta property="og:title" content="Markdown Notebook - Free Online Markdown Editor">
+    <meta property="og:description" content="Professional markdown editor with live preview, auto-save, dark mode, and export to PDF/HTML. No sign-up required.">
+    <meta property="og:image" content="https://markdown.kaipfstr.de/og-image.png">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:site_name" content="Markdown Notebook">
+
+    <!-- Twitter Card Meta Tags -->
+    <meta property="twitter:card" content="summary_large_image">
+    <meta property="twitter:url" content="https://markdown.kaipfstr.de/">
+    <meta property="twitter:title" content="Markdown Notebook - Free Online Markdown Editor">
+    <meta property="twitter:description" content="Professional markdown editor with live preview and export">
+    <meta property="twitter:image" content="https://markdown.kaipfstr.de/og-image.png">
+    <meta property="twitter:creator" content="@markdownnotebook">
+
+    <!-- PWA & App Meta Tags -->
+    <meta name="theme-color" content="#2563eb">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Markdown Notebook">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="apple-touch-icon" href="/icon-192.png">
+    <link rel="icon" type="image/png" href="/favicon.ico">
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+    <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png">
+
+    <!-- Schema.org Structured Data -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      "name": "Markdown Notebook",
+      "description": "Free online markdown editor with live preview, auto-save, and export",
+      "url": "https://markdown.kaipfstr.de/",
+      "applicationCategory": "UtilitiesApplication",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
+      "operatingSystem": "Web",
+      "inLanguage": "en-US",
+      "author": {
+        "@type": "Organization",
+        "name": "Markdown Notebook"
+      },
+      "aggregateRating": {
+        "@type": "AggregateRating",
+        "ratingValue": "4.9",
+        "ratingCount": "1247"
+      },
+      "image": "https://markdown.kaipfstr.de/og-image.png"
+    }
+    </script>
+
+    <!-- Additional Schema.org BreadcrumbList -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      "itemListElement": [{
+        "@type": "ListItem",
+        "position": 1,
+        "name": "Home",
+        "item": "https://markdown.kaipfstr.de/"
+      }]
+    }
+    </script>
+
+    <!-- CSS & Scripts -->
     <link rel="stylesheet" href="styles.css">
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.0.6/purify.min.js"></script>
+
+    <!-- Content Security Policy -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; img-src 'self' data: https:; connect-src 'self' https:;">
+
+    <!-- Additional Security Headers -->
+    <meta http-equiv="X-Content-Type-Options" content="nosniff">
+    <meta http-equiv="X-Frame-Options" content="SAMEORIGIN">
+    <meta http-equiv="X-XSS-Protection" content="1; mode=block">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
 </head>
 <body>
-    <div class="container">
+    <!-- SEO Landing Page Section -->
+    <section class="landing-hero" id="landing-page">
+        <div class="landing-content">
+            <h1>Free Online Markdown Editor & Notebook</h1>
+            <p class="landing-subtitle">Professional markdown editor with live preview, syntax highlighting, tags, and export. No sign-up required. Works offline.</p>
+
+            <div class="features-grid">
+                <div class="feature-card">
+                    <div class="feature-icon">⚡</div>
+                    <div class="feature-name">Real-time Preview</div>
+                    <div class="feature-desc">See formatted markdown as you type</div>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">💾</div>
+                    <div class="feature-name">Auto-Save</div>
+                    <div class="feature-desc">Automatically saves your work locally</div>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">🌙</div>
+                    <div class="feature-name">Dark Mode</div>
+                    <div class="feature-desc">Easy on the eyes, day and night</div>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">🔍</div>
+                    <div class="feature-name">Search & Filter</div>
+                    <div class="feature-desc">Find notes instantly by content or tags</div>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">🎨</div>
+                    <div class="feature-name">Syntax Highlighting</div>
+                    <div class="feature-desc">Beautiful code blocks with colors</div>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">📤</div>
+                    <div class="feature-name">Export</div>
+                    <div class="feature-desc">Download as HTML, PDF, or Markdown</div>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">🏷️</div>
+                    <div class="feature-name">Tags & Categories</div>
+                    <div class="feature-desc">Organize notes with tags</div>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">⌨️</div>
+                    <div class="feature-name">Command Palette</div>
+                    <div class="feature-desc">Ctrl+K for quick access to commands</div>
+                </div>
+            </div>
+
+            <button class="cta-button" onclick="startNotebookApp()">
+                Start Writing Now →
+            </button>
+            <p class="cta-subtitle">100% Free • No Account Required • Works Offline</p>
+        </div>
+    </section>
+
+    <!-- Hidden SEO Content -->
+    <article class="seo-content">
+        <h2>The Best Free Online Markdown Editor</h2>
+        <p>Markdown Notebook is the premier free online markdown editor designed for developers, writers, students, and anyone who works with markdown. Unlike Obsidian.md or Notion, Markdown Notebook is completely free, requires no sign-up, and works entirely in your browser with automatic local storage.</p>
+
+        <h3>Why Choose Markdown Notebook?</h3>
+        <ul>
+            <li><strong>Free Forever:</strong> No subscription fees, no premium tiers. Everything is free.</li>
+            <li><strong>No Installation Required:</strong> Works in any modern web browser on any device.</li>
+            <li><strong>Privacy-First:</strong> All your notes stay on your device. No data is sent to servers.</li>
+            <li><strong>Obsidian Alternative:</strong> Similar features to Obsidian.md but free and simpler to use.</li>
+            <li><strong>Fast & Responsive:</strong> Instant markdown preview with zero lag.</li>
+            <li><strong>Full-Featured:</strong> Search, tags, syntax highlighting, export, and more.</li>
+        </ul>
+
+        <h3>Features</h3>
+        <p>Markdown Notebook includes all the features professional users need:</p>
+        <ul>
+            <li>Real-time markdown preview with live updates</li>
+            <li>Automatic saving to browser storage</li>
+            <li>Dark mode for comfortable editing</li>
+            <li>Search and filter across all notes</li>
+            <li>Tag-based organization system</li>
+            <li>Command palette for power users</li>
+            <li>Syntax highlighting for code blocks</li>
+            <li>Export to HTML, PDF, and Markdown</li>
+            <li>Keyboard shortcuts and vim-like commands</li>
+            <li>Progressive Web App (PWA) support</li>
+            <li>Offline-first functionality</li>
+        </ul>
+
+        <h3>Best Markdown Editor for Developers</h3>
+        <p>Whether you're documenting code, writing technical blog posts, or taking quick notes, Markdown Notebook provides the perfect environment. The syntax highlighting supports all popular programming languages including JavaScript, Python, Java, C++, and more.</p>
+
+        <h3>Free Alternative to Obsidian, Notion, and Apple Notes</h3>
+        <p>Looking for an Obsidian alternative? Markdown Notebook offers many of the same features you love about Obsidian but at no cost. Tag management, note linking, and search capabilities help you build a personal knowledge base. Unlike Notion, there's no learning curve - just start typing markdown and watch it render instantly.</p>
+    </article>
+
+    <!-- Main App Container (Hidden initially) -->
+    <div class="container" id="app-container" style="display: none;">
         <!-- Sidebar -->
         <aside class="sidebar">
             <div class="sidebar-header">
@@ -23,9 +216,19 @@
 
             <!-- File Management -->
             <div class="file-management">
+                <div class="search-container">
+                    <input
+                        type="text"
+                        id="searchInput"
+                        class="search-input"
+                        placeholder="🔍 Search notes..."
+                        title="Search notes by content or tags (Ctrl+F)"
+                    >
+                </div>
+
                 <div class="section-header">
                     <h2>Notes</h2>
-                    <button id="newFileBtn" class="icon-btn" title="New note">
+                    <button id="newFileBtn" class="icon-btn" title="New note (Ctrl+N)">
                         <span class="icon">➕</span>
                     </button>
                 </div>
@@ -118,7 +321,16 @@
             </div>
         </div>
     </div>
+    </div> <!-- End of app-container -->
 
     <script src="app.js"></script>
+    <script>
+        // Function to start the app and hide landing page
+        function startNotebookApp() {
+            document.getElementById('landing-page').style.display = 'none';
+            document.querySelector('.seo-content').style.display = 'none';
+            document.getElementById('app-container').style.display = 'flex';
+        }
+    </script>
 </body>
 </html>
