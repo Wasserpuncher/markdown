@@ -38,21 +38,19 @@ self.addEventListener('install', event => {
     self.skipWaiting();
 });
 
+async function clearNotebookCaches(includeCurrent) {
+    const names = await caches.keys();
+    const matching = names.filter(name =>
+        /^markdown-notebook-v\d+(?:\.\d+)*$/.test(name) &&
+        (includeCurrent || name !== CACHE_VERSION)
+    );
+    await Promise.all(matching.map(name => caches.delete(name)));
+}
+
 // Activate event: Clean up old caches
 self.addEventListener('activate', event => {
     console.log('[Service Worker] Activating...');
-    event.waitUntil(
-        caches.keys().then(cacheNames => {
-            return Promise.all(
-                cacheNames.map(cacheName => {
-                    if (cacheName !== CACHE_VERSION) {
-                        console.log('[Service Worker] Deleting old cache:', cacheName);
-                        return caches.delete(cacheName);
-                    }
-                })
-            );
-        })
-    );
+    event.waitUntil(clearNotebookCaches(false));
     self.clients.claim();
 });
 
@@ -118,11 +116,7 @@ self.addEventListener('message', event => {
     }
 
     if (event.data && event.data.type === 'CLEAR_CACHE') {
-        caches.keys().then(cacheNames => {
-            cacheNames.forEach(cacheName => {
-                caches.delete(cacheName);
-            });
-        });
+        event.waitUntil(clearNotebookCaches(true));
     }
 });
 

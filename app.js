@@ -363,7 +363,15 @@ class MarkdownNotebook {
         this.currentFileId = null;
         this.autoSaveTimer = null;
         this.pendingDelete = null;
-        this.isDarkMode = localStorage.getItem('darkMode') === 'true';
+        this.storageReady = this.loadFiles();
+        if (!this.storageReady) {
+            this.editor.readOnly = true;
+            this.fileNameInput.readOnly = true;
+            this.newFileBtn.disabled = true;
+            this.autoSaveIndicator.textContent = 'Saving disabled';
+            this.preview.textContent = 'Could not load notes. Your stored data was left unchanged. Reload to try again.';
+            return;
+        }
 
         // New Managers
         this.searchManager = new SearchManager(this);
@@ -375,7 +383,6 @@ class MarkdownNotebook {
     }
 
     init() {
-        this.loadFiles();
         this.setupEventListeners();
         this.applyTheme();
         this.configureMarkdown();
@@ -430,7 +437,7 @@ class MarkdownNotebook {
         document.addEventListener('keydown', (e) => {
             if ((e.ctrlKey || e.metaKey) && e.key === 's') {
                 e.preventDefault();
-                this.showSaveIndicator();
+                this.saveCurrentFile();
             }
             if ((e.ctrlKey || e.metaKey) && e.key === 'n') {
                 e.preventDefault();
@@ -497,6 +504,8 @@ class MarkdownNotebook {
         const file = this.files.find((f) => f.id === fileId);
         if (!file) return;
 
+        // Flush the old editor before switching the active note.
+        if (this.autoSaveTimer) this.saveCurrentFile();
         this.currentFileId = fileId;
         this.editor.value = file.content;
         this.fileNameInput.value = file.name;
@@ -505,13 +514,13 @@ class MarkdownNotebook {
     }
 
     saveCurrentFile() {
+        this.clearAutoSaveTimer();
         const file = this.files.find((f) => f.id === this.currentFileId);
         if (!file) return;
 
         file.content = this.validateContent(this.editor.value);
         file.updatedAt = new Date();
-        this.saveFiles();
-        this.showSaveIndicator();
+        if (this.saveFiles()) this.showSaveIndicator();
     }
 
     deleteFile(fileId) {
@@ -550,9 +559,17 @@ class MarkdownNotebook {
 
     loadFiles() {
         try {
+            this.isDarkMode = localStorage.getItem('darkMode') === 'true';
             const data = localStorage.getItem('notebookFiles');
-            if (data) {
-                this.files = JSON.parse(data).map((f) => ({
+            if (data !== null) {
+                const files = JSON.parse(data);
+                if (!Array.isArray(files) || files.some(f =>
+                    !f || f.id == null || typeof f.name !== 'string' ||
+                    typeof f.content !== 'string' || (f.tags != null && !Array.isArray(f.tags))
+                )) {
+                    throw new Error('Invalid notebook data');
+                }
+                this.files = files.map((f) => ({
                     ...f,
                     tags: f.tags || [],
                     category: f.category || 'default',
@@ -560,18 +577,25 @@ class MarkdownNotebook {
                     updatedAt: new Date(f.updatedAt),
                 }));
             }
+            return true;
         } catch (error) {
             console.error('Error loading files:', error);
-            this.files = [];
+            return false;
         }
     }
 
     saveFiles() {
+        if (!this.storageReady) return false;
         try {
             localStorage.setItem('notebookFiles', JSON.stringify(this.files));
+            return true;
         } catch (error) {
+            clearTimeout(this.saveIndicatorTimer);
+            this.autoSaveIndicator.classList.remove('saving');
+            this.autoSaveIndicator.textContent = 'Not saved';
             console.error('Error saving files:', error);
             this.showError('Could not save files. Storage may be full.');
+            return false;
         }
     }
 
@@ -654,7 +678,8 @@ class MarkdownNotebook {
         this.autoSaveIndicator.textContent = '💾 Saving...';
         this.autoSaveIndicator.classList.add('saving');
 
-        setTimeout(() => {
+        clearTimeout(this.saveIndicatorTimer);
+        this.saveIndicatorTimer = setTimeout(() => {
             this.autoSaveIndicator.textContent = '✓ Saved';
             this.autoSaveIndicator.classList.remove('saving');
         }, 500);
